@@ -1,0 +1,51 @@
+{
+  "expo": {
+    "name": "Sage",
+    "slug": "sage-budget",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0D1117",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0D1117"
+    },
+    "assetBundlePatterns": ["**/*"],
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.sage.budget",
+      "infoPlist": {
+        "NSFaceIDUsageDescription": "Use Face ID to securely access Sage",
+        "NSMotionUsageDescription": "Shake detection for Stealth Mode",
+        "NSCameraUsageDescription": "Scan receipts"
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0D1117"
+      },
+      "package": "com.sage.budget",
+      "permissions": [
+        "USE_BIOMETRIC",
+        "USE_FINGERPRINT",
+        "CAMERA"
+      ]
+    },
+    "scheme": "sageapp",
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      "expo-local-authentication",
+      [
+        "expo-sensors",
+        { "motionPermission": "Allow Sage to detect shake gesture for Stealth Mode" }
+      ]
+    ],
+    "extra": {
+      "eas": { "projectId": "YOUR_EAS_PROJECT_ID" }
+    }
+  }
+}

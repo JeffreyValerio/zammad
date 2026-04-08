@@ -1,0 +1,183 @@
+// Sage — Prisma Schema
+// Database: PostgreSQL
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                 String   @id @default(cuid())
+  email              String   @unique
+  name               String
+  passwordHash       String
+  avatar             String?
+  currency           String   @default("USD")
+  stealthModeEnabled Boolean  @default(false)
+  biometricsEnabled  Boolean  @default(false)
+  emailSyncEnabled   Boolean  @default(false)
+  bankSyncEnabled    Boolean  @default(false)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  budgets        Budget[]
+  transactions   Transaction[]
+  bankAccounts   BankAccount[]
+  emailReceipts  EmailReceipt[]
+  phantomBudgets PhantomBudget[]
+  financialDNA   FinancialDNA?
+  emailTokens    EmailOAuthToken[]
+}
+
+model Budget {
+  id             String   @id @default(cuid())
+  userId         String
+  name           String
+  period         String   // weekly | monthly | yearly
+  currency       String   @default("USD")
+  totalIncome    Float    @default(0)
+  totalExpenses  Float    @default(0)
+  startDate      DateTime
+  endDate        DateTime
+  createdAt      DateTime @default(now())
+
+  user       User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  categories BudgetCategory[]
+}
+
+model BudgetCategory {
+  id       String @id @default(cuid())
+  budgetId String
+  slug     String // CategorySlug
+  limit    Float
+  spent    Float  @default(0)
+
+  budget Budget @relation(fields: [budgetId], references: [id], onDelete: Cascade)
+
+  @@unique([budgetId, slug])
+}
+
+model Transaction {
+  id           String   @id @default(cuid())
+  userId       String
+  amount       Float
+  currency     String   @default("USD")
+  type         String   // income | expense | transfer
+  category     String   // CategorySlug
+  merchant     String
+  description  String?
+  date         DateTime
+  source       String   @default("manual") // manual | email | bank_sync | import
+  confidence   Float    @default(1.0)
+  tags         String[] // array of tag strings
+  isRecurring  Boolean  @default(false)
+  attachmentUrl String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, date])
+  @@index([userId, category])
+}
+
+model BankAccount {
+  id              String   @id @default(cuid())
+  userId          String
+  plaidItemId     String?  // Plaid item ID
+  belvoAccountId  String?  // Belvo account ID
+  institutionName String
+  institutionLogo String?
+  accountType     String   // checking | savings | credit | investment
+  lastFour        String
+  balance         Float    @default(0)
+  currency        String   @default("USD")
+  accessToken     String   // encrypted Plaid/Belvo access token
+  cursor          String?  // pagination cursor for sync
+  lastSynced      DateTime?
+  createdAt       DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, plaidItemId])
+}
+
+model EmailOAuthToken {
+  id           String   @id @default(cuid())
+  userId       String
+  provider     String   // gmail | outlook
+  accessToken  String   // encrypted
+  refreshToken String   // encrypted
+  expiresAt    DateTime
+  email        String   // connected email address
+  createdAt    DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, provider])
+}
+
+model EmailReceipt {
+  id                 String   @id @default(cuid())
+  userId             String
+  emailId            String
+  subject            String
+  from               String
+  date               DateTime
+  confidence         Float    @default(0.5)
+  rawText            String   @db.Text
+  status             String   @default("pending") // pending | approved | rejected
+  parsedAmount       Float?
+  parsedMerchant     String?
+  parsedCategory     String?
+  parsedDate         DateTime?
+  transactionId      String?  // set when approved and tx created
+  createdAt          DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, emailId])
+}
+
+model PhantomBudget {
+  id                String   @id @default(cuid())
+  userId            String
+  name              String
+  description       String
+  baseBudgetId      String
+  projectedSavings  Float    @default(0)
+  projectedNetWorth Float    @default(0)
+  timeframeMonths   Int      @default(12)
+  createdAt         DateTime @default(now())
+
+  user          User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  modifications PhantomModification[]
+}
+
+model PhantomModification {
+  id              String @id @default(cuid())
+  phantomBudgetId String
+  categorySlug    String
+  currentAmount   Float
+  proposedAmount  Float
+  delta           Float
+
+  phantomBudget PhantomBudget @relation(fields: [phantomBudgetId], references: [id], onDelete: Cascade)
+}
+
+model FinancialDNA {
+  id                         String   @id @default(cuid())
+  userId                     String   @unique
+  archetype                  String   // guardian | explorer | builder | connector | creator | achiever
+  traits                     Json     // FinancialTrait[]
+  strengths                  String[]
+  vulnerabilities            String[]
+  compatiblePartnerArchetypes String[]
+  generatedAt                DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
